@@ -475,3 +475,24 @@ def test_a_batch_is_bounded_before_it_is_sent(client: UptimerClient):
         ws.resources.observe_batch([])
     with pytest.raises(ValueError, match="1 to 500"):
         ws.resources.observe_batch([{"resource": "r", "signal": "a", "state": "ok"}] * 501)
+
+
+def test_an_observation_id_over_64_characters_is_a_field_error(client: UptimerClient, httpx_mock: HTTPXMock):
+    too_long = refused(1422, "validation", "An Observation id is at most 64 characters.", {"field": "id"})
+    httpx_mock.add_response(method="POST", url=f"{WS}/resources/srv-0042/observations", status_code=422, json=too_long)
+    httpx_mock.add_response(method="POST", url=f"{WS}/observations", json=ok({
+        "accepted": 1, "rejected": 1, "results": [
+            {"index": 0, "status": "accepted", "resource": "r1", "signal": "s1", "observation": "a-1"},
+            {"index": 1, "status": "rejected", "error": too_long["error"]},
+        ]}))
+    ws = client.workspace("w1")
+
+    with pytest.raises(ValidationError) as refusal:
+        ws.resources.observe("srv-0042", signal="origin", state="ok", observation_id="x" * 65)
+    assert refusal.value.field == "id"
+    batch = ws.resources.observe_batch([
+        {"resource": "srv-0042", "signal": "origin", "state": "ok", "id": "a-1"},
+        {"resource": "srv-0042", "signal": "origin", "state": "ok", "id": "x" * 65},
+    ])
+    assert (batch.accepted, batch.rejected) == (1, 1)
+    assert batch.results[1].error["details"] == {"field": "id"}

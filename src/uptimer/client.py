@@ -329,7 +329,8 @@ class ResourcesClient:
         Send one Observation (state `ok`, `problem` or `no_data`) on one of the Resource's Signals.
 
         `kind` (heartbeat, event or periodic) is needed only to declare a new
-        Signal. The same `observation_id` sent twice is stored once. `reason`
+        Signal. The same `observation_id` sent twice is stored once; one longer
+        than 64 characters raises ValidationError with `field == "id"`. `reason`
         is a short plain-text why, kept with the evidence and the alert of a
         Rule that uses this reading; past 200 characters it is cut.
         """
@@ -351,7 +352,9 @@ class ResourcesClient:
         Each item is what `observe` sends plus `resource` (id or key):
         `{"resource": "srv-0042", "signal": "origin", "state": "ok", "id": "…"}`.
         Items are stored in order, each exactly as a single send would be; one
-        rejected item does not stop the others. Give each item an `id`: sending
+        rejected item does not stop the others; its `error` is the one a single
+        send would raise, such as `details.field == "id"` for an id over 64
+        characters. Give each item an `id`: sending
         the same batch again then stores nothing twice, so a partial failure is
         retried by sending the batch (or its rejected items) again.
         """
