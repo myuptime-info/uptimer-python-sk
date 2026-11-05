@@ -336,9 +336,11 @@ class OpenIncident:
     """
     A Resource's open Incident.
 
-    `standing` is `recovering` only while a recovery wait runs: one held
-    because its composite Rule cannot tell reads `no_data` (`pending` if never
-    confirmed), from server 2.0.0-rc15.
+    `standing` is `recovering` only while a recovery wait runs (from server
+    2.0.0-rc15). One held because its composite Rule cannot tell keeps its
+    last decision: `problem` if confirmed and still a problem, `no_data` if
+    the hold stopped its recovery, `pending` if never confirmed. A hold is not
+    readable from `standing` alone.
     """
 
     id: str

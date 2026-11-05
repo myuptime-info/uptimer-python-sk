@@ -91,8 +91,10 @@ ws.resources.rebind("srv-0042", "service-triage@5", reset_history=["load"])
 
 `resource.rules[i]` carries `status`, `explanation`, `since` and
 `open_incident` once the Rule has decided. `status` is `recovering` only while a
-recovery wait runs; a Rule held because it cannot tell reads `no_data` (server
-2.0.0-rc15). `ws.templates.publish` raises `ValidationError` for a Rule over its
+recovery wait runs (server 2.0.0-rc15). A Rule held because it cannot tell keeps
+its last decision: `problem` if confirmed and still a problem, `no_data` if the
+hold stopped its recovery, `pending` if never confirmed; `status` alone does not
+say it is held. `ws.templates.publish` raises `ValidationError` for a Rule over its
 limits: 16 comparisons, 4 levels, an action of 1–200 characters. `routes` is where its Template
 sends each Incident transition (a list of `Route(destination, on)`; `[]`
 sends nothing), or `None` for a Rule that follows `destination`, then the
