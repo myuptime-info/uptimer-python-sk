@@ -496,3 +496,15 @@ def test_an_observation_id_over_64_characters_is_a_field_error(client: UptimerCl
     ])
     assert (batch.accepted, batch.rejected) == (1, 1)
     assert batch.results[1].error["details"] == {"field": "id"}
+
+
+def test_a_rule_over_its_limits_is_a_validation_error(client: UptimerClient, httpx_mock: HTTPXMock):
+    deep = refused(1422, "validation",
+                   'template limits@1: rule "bounded": rules: a composite rule nests deeper than 4', {})
+    httpx_mock.add_response(method="POST", url=f"{WS}/templates", status_code=422, json=deep)
+    leaf = {"signal": "probe_a", "field": "status", "operator": "eq", "operand": "problem"}
+    decision = {"all": [leaf, {"any": [leaf, {"all": [leaf, {"not": leaf}]}]}]}
+
+    with pytest.raises(ValidationError, match="deeper than 4"):
+        client.workspace("w1").templates.publish({"key": "limits", "version": 1, "rules": [
+            {"key": "bounded", "action": "Look.", "decision": decision}]})

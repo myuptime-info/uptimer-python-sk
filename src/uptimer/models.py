@@ -302,7 +302,11 @@ class Route:
 
 @dataclass(frozen=True)
 class Rule:
-    """A Rule and its latest result; `status` is None until it has decided."""
+    """
+    A Rule and its latest result; `status` is None until it has decided.
+
+    Once decided, `status` reads like OpenIncident.standing.
+    """
 
     key: str
     signals: list[str]
@@ -329,6 +333,14 @@ class Maintenance:
 
 @dataclass(frozen=True)
 class OpenIncident:
+    """
+    A Resource's open Incident.
+
+    `standing` is `recovering` only while a recovery wait runs: one held
+    because its composite Rule cannot tell reads `no_data` (`pending` if never
+    confirmed), from server 2.0.0-rc15.
+    """
+
     id: str
     standing: str
     explanation: str

@@ -161,6 +161,10 @@ class TemplatesClient:
 
         A revision never changes: the same key and version again raises
         ConflictError; a definition Uptimer cannot judge raises ValidationError.
+        That includes a Rule over its limits: more than 16 comparisons (each
+        one counts, two on one Signal included), more than 4 levels (the
+        decision is level 1 and the final comparison counts), or an action
+        that is blank, padded or over 200 characters. Nothing is cut to fit.
         """
         result, _ = self._http.request("POST", f"{self._base}/templates", json=manifest)
         return Template.from_api(result)
